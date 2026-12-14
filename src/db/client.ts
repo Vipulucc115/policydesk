@@ -7,11 +7,18 @@ declare global {
 }
 
 function make() {
-  const url = process.env.DATABASE_URL;
-  if (!url) throw new Error("DATABASE_URL is not set");
+  const raw = process.env.DATABASE_URL;
+  if (!raw) throw new Error("DATABASE_URL is not set");
+  // Neon adds channel_binding=require, which postgres.js would forward as an unknown server setting.
+  const u = new URL(raw);
+  u.searchParams.delete("channel_binding");
+  const url = u.toString();
+  const local = u.hostname === "localhost" || u.hostname === "127.0.0.1";
   return postgres(url, {
-    max: 5,
-    ssl: url.includes("localhost") ? false : "require",
+    max: local ? 5 : 3,
+    ssl: local ? false : "require",
+    // Neon's pooler (PgBouncer, transaction mode) cannot hold prepared statements across transactions.
+    prepare: !u.hostname.includes("-pooler"),
     types: {
       date: { to: 1082, from: [1082], serialize: (x: string) => x, parse: (x: string) => x },
       bigint: { to: 20, from: [20], serialize: (x: number) => String(x), parse: (x: string) => Number(x) },

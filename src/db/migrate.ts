@@ -8,7 +8,11 @@ config({ path: ".env.local" });
 
 async function main() {
   const url = process.env.DATABASE_URL!;
-  const sql = postgres(url, { ssl: url.includes("localhost") ? false : "require", max: 1 });
+  const u = new URL(url);
+  u.searchParams.delete("channel_binding");
+  u.hostname = u.hostname.replace("-pooler", ""); // schema changes go to the direct endpoint
+  const local = u.hostname === "localhost";
+  const sql = postgres(u.toString(), { ssl: local ? false : "require", max: 1 });
   await sql`CREATE TABLE IF NOT EXISTS _migrations (name text PRIMARY KEY, at timestamptz DEFAULT now())`;
   const dir = join(process.cwd(), "src/db/migrations");
   for (const f of readdirSync(dir).filter((x) => x.endsWith(".sql")).sort()) {
