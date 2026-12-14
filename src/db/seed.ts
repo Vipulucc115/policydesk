@@ -9,7 +9,7 @@ async function main() {
   const { sql } = await import("./client");
   const bcrypt = (await import("bcryptjs")).default;
   const core = await import("../server/core");
-  const password = process.env.SEED_DEMO_PASSWORD || "RampartDemo!2026";
+  const password = process.env.SEED_DEMO_PASSWORD || "PolicyDeskDemo!2026";
 
   const [exists] = await sql`SELECT 1 FROM users LIMIT 1`;
   if (exists) {

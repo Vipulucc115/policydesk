@@ -2,9 +2,9 @@ services:
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: rampart
-      POSTGRES_PASSWORD: rampart
-      POSTGRES_DB: rampart
+      POSTGRES_USER: policydesk
+      POSTGRES_PASSWORD: policydesk
+      POSTGRES_DB: policydesk
     ports: ["5433:5432"]
     volumes: [pgdata:/var/lib/postgresql/data]
 volumes:

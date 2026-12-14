@@ -38,7 +38,7 @@ export async function createCustomerAction(form: FormData) {
   await requireBroker();
   let id = "";
   try {
-    id = await core.createCustomer(customerSchema.parse(Object.fromEntries(form)), process.env.SEED_DEMO_PASSWORD || "RampartDemo!2026");
+    id = await core.createCustomer(customerSchema.parse(Object.fromEntries(form)), process.env.SEED_DEMO_PASSWORD || "PolicyDeskDemo!2026");
   } catch (e) {
     back("/broker/customers/new", e);
   }

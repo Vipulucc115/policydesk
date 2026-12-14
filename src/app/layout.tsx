@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 
-export const metadata: Metadata = { title: "Rampart — cyber cover for startups", description: "Quote, bind and service cyber liability policies" };
+export const metadata: Metadata = { title: "PolicyDesk — cyber insurance for startups", description: "Quote, bind and service cyber liability policies" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
