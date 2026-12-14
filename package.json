@@ -12,7 +12,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed": "tsx --conditions=react-server src/db/seed.ts",
-    "db:reset": "tsx src/db/reset.ts && npm run db:migrate && npm run db:seed"
+    "db:reset": "tsx src/db/reset.ts && npm run db:migrate && npm run db:seed",
+    "check:refund-race": "npm run -s db:reset && tsx --conditions=react-server scripts/refund-race-check.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

@@ -29,6 +29,17 @@ export async function POST(req: Request) {
   const meta = (obj.metadata ?? {}) as Record<string, string>;
   const policyId = meta.policy_id ?? null;
 
+  // One Stripe sandbox serves every environment (local, production), and Stripe sends each event to
+  // every endpoint. An event for a policy this database doesn't hold belongs to another environment:
+  // acknowledge it (2xx stops Stripe retrying) and record it without touching the ledger.
+  if (policyId) {
+    const [known] = await sql`SELECT 1 FROM policies WHERE id::text = ${policyId}`;
+    if (!known) {
+      await logIntegration({ direction: "IN", provider: "STRIPE", operation: `webhook ${event.type}`, externalId: event.id, policyId: null, outcome: "OK", summary: { object: obj.id, ignored: "policy not in this environment", policy_id: policyId } });
+      return Response.json({ received: true, outcome: "IGNORED_OTHER_ENV" });
+    }
+  }
+
   // Expand payment method details outside the DB transaction (network call).
   let pi: Stripe.PaymentIntent | null = null;
   if (event.type.startsWith("checkout.session.") && obj.payment_intent) {

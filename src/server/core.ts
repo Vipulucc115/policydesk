@@ -199,17 +199,36 @@ async function settle(tx: Tx, policyId: string, txnId: string | null, actor: Act
     await tx`INSERT INTO refunds (policy_id, payment_id, txn_id, amount_cents, idempotency_key) VALUES (${policyId}, ${a.paymentId}, ${tid}, ${a.cents}, ${crypto.randomUUID()})`;
 }
 
+/**
+ * Sends pending refunds to Stripe. Runs after the broker's action and after every webhook, so several
+ * runs can overlap. Each run claims a refund row (FOR UPDATE SKIP LOCKED) and holds it until Stripe's
+ * refund id is saved: overlapping runs skip the row instead of calling Stripe again. The idempotency
+ * key remains the backstop if a commit is lost after Stripe accepted the refund.
+ */
 export async function executeRefunds(policyId: string) {
-  const rows = await sql`SELECT r.*, p.stripe_payment_intent_id FROM refunds r JOIN payments p ON p.id = r.payment_id WHERE r.policy_id = ${policyId} AND r.status = 'PENDING' AND r.stripe_refund_id IS NULL`;
-  for (const r of rows) {
+  const pending = await sql`SELECT id FROM refunds WHERE policy_id = ${policyId} AND status = 'PENDING' AND stripe_refund_id IS NULL ORDER BY created_at`;
+  for (const { id } of pending) {
+    let sent: { id: string; status: string | null; failure_reason?: string | null; amount: number } | null = null;
     try {
-      const re = await stripe().refunds.create({ payment_intent: r.stripe_payment_intent_id, amount: Number(r.amount_cents), metadata: { refund_id: r.id, policy_id: policyId } }, { idempotencyKey: r.idempotency_key });
-      await sql`UPDATE refunds SET stripe_refund_id = ${re.id}, updated_at = now() WHERE id = ${r.id}`;
-      await logIntegration({ direction: "OUT", provider: "STRIPE", operation: "refunds.create", externalId: re.id, policyId, outcome: "OK", summary: { amount_cents: Number(r.amount_cents), status: re.status } });
-      await sql.begin((tx) => applyRefundStatus(tx, re.id, re.status ?? "pending", re.failure_reason ?? null));
+      sent = await sql.begin(async (tx) => {
+        const [r] = await tx`SELECT r.*, p.stripe_payment_intent_id FROM refunds r JOIN payments p ON p.id = r.payment_id
+          WHERE r.id = ${id} AND r.status = 'PENDING' AND r.stripe_refund_id IS NULL FOR UPDATE OF r SKIP LOCKED`;
+        if (!r) return null; // another run holds it or already sent it
+        const re = await stripe().refunds.create(
+          { payment_intent: r.stripe_payment_intent_id, amount: Number(r.amount_cents), metadata: { refund_id: r.id, policy_id: policyId } },
+          { idempotencyKey: r.idempotency_key },
+        );
+        await tx`UPDATE refunds SET stripe_refund_id = ${re.id}, updated_at = now() WHERE id = ${r.id}`;
+        return { id: re.id, status: re.status, failure_reason: re.failure_reason, amount: Number(r.amount_cents) };
+      });
     } catch (e) {
-      await logIntegration({ direction: "OUT", provider: "STRIPE", operation: "refunds.create", policyId, outcome: "ERROR", summary: { refund_id: r.id, error: String(e) } });
+      await logIntegration({ direction: "OUT", provider: "STRIPE", operation: "refunds.create", policyId, outcome: "ERROR", summary: { refund_id: id, error: String(e) } });
+      continue;
     }
+    if (!sent) continue;
+    const re = sent;
+    await logIntegration({ direction: "OUT", provider: "STRIPE", operation: "refunds.create", externalId: re.id, policyId, outcome: "OK", summary: { amount_cents: re.amount, status: re.status } });
+    await sql.begin((tx) => applyRefundStatus(tx, re.id, re.status ?? "pending", re.failure_reason ?? null));
   }
 }
 

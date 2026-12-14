@@ -49,3 +49,13 @@ Dated, short entries for decisions that shaped the build. Assumptions are marked
 - **Adaptive Pricing is disabled on Checkout.** Otherwise Stripe offered the customer INR (₹644.06) by default; the brief requires USD.
 - **The Stripe sandbox account is registered as Stripe India.** That's fine for test mode: USD charges, US card tests and ACH Direct Debit (enabled in the dashboard) all work in the sandbox.
 - **A failed checkout start is kept as a FAILED payment attempt** (shown in history) rather than deleted, so the record stays complete.
+
+## 2026-12-15 (deploy and production checks)
+
+- **Product name: PolicyDesk.** A plain, descriptive product name for the repo and UI.
+- **Hosting: Vercel + Neon Postgres.** The app uses Neon's pooled (`-pooler`) endpoint with prepared statements off; migrations and resets use the direct endpoint, because schema changes through a transaction pooler are unreliable. `channel_binding` is stripped from the URL because postgres.js doesn't support it. The reset script refuses a non-local database unless `ALLOW_REMOTE_RESET=1` is set.
+- **Public URL is a Vercel production domain (`policydesk-app.vercel.app`).** Deployment and team URLs stay behind Vercel's Deployment Protection; reviewers only need the production domain.
+- **`@types/node` raised to ^22** so `npm ci` on Vercel resolves vitest's peer dependency without `--legacy-peer-deps`.
+- **Stripe CLI used as the official release binary (checksum verified)** instead of Homebrew, which needed a system update. It is not committed.
+- **Bug found in production: overlapping refund runs.** Refunds are sent after the broker's action and again after every Stripe webhook. In the live test the first `refunds.create` triggered `refund.created`/`refund.updated` webhooks within milliseconds, and those runs read the refund row before its Stripe ID was saved, so Stripe was called three times for one $6.71 refund. **No money moved twice:** the idempotency key made Stripe return the same refund each time, and the ledger allows one REFUND entry per refund. **Fix:** each run claims the row with `SELECT … FOR UPDATE SKIP LOCKED` and holds the lock until Stripe's refund ID is saved; other runs skip it. `npm run check:refund-race` runs five overlapping executions: the old code made 5 Stripe calls, the fixed code makes 1.
+- **One Stripe sandbox serves local and production,** and Stripe sends every event to every endpoint. Production returned 500 for refund events from local test runs (the policy wasn't in its database, so the log insert failed its foreign key), and Stripe kept retrying. The webhook now acknowledges events for unknown policies with 200 and logs them as ignored. Separate Stripe sandboxes per environment would be the production-grade answer.
