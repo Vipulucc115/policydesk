@@ -1,0 +1,4 @@
+@import "tailwindcss";
+body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+details > summary { list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
