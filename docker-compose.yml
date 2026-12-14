@@ -2,9 +2,9 @@ services:
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: corgi
-      POSTGRES_PASSWORD: corgi
-      POSTGRES_DB: corgi
+      POSTGRES_USER: rampart
+      POSTGRES_PASSWORD: rampart
+      POSTGRES_DB: rampart
     ports: ["5433:5432"]
     volumes: [pgdata:/var/lib/postgresql/data]
 volumes:

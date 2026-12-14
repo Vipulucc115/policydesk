@@ -10,11 +10,11 @@ const DEMO = [
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
-  const pw = process.env.SEED_DEMO_PASSWORD || "CorgiDemo!2026";
+  const pw = process.env.SEED_DEMO_PASSWORD || "RampartDemo!2026";
   return (
     <div className="mx-auto mt-16 max-w-lg space-y-4 px-4">
-      <h1 className="text-2xl font-semibold">🛡️ Cyber Policy Admin</h1>
-      <p className="text-sm text-zinc-600">Corgi work trial · Track 1 · Policy administration. Test mode only — fictional data, Stripe sandbox.</p>
+      <h1 className="text-2xl font-semibold">🛡️ Rampart</h1>
+      <p className="text-sm text-zinc-600">Cyber cover for startups: quote, bind and service policies. Sandbox mode: fictional companies, Stripe test payments, no real money.</p>
       <ErrorBanner error={error} />
       <form action={loginAction} className={`${card} space-y-3`}>
         <input name="email" type="email" placeholder="Email" className={input} required />

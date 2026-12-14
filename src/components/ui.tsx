@@ -42,7 +42,7 @@ export function Shell({ role, name, children }: { role: "Broker" | "Policyholder
     <div className="min-h-screen bg-zinc-50">
       <header className="border-b bg-white">
         <div className="mx-auto flex max-w-6xl items-center gap-6 px-6 py-3">
-          <Link href={home} className="font-semibold">🛡️ Cyber Policy Admin</Link>
+          <Link href={home} className="font-semibold">🛡️ Rampart</Link>
           {role === "Broker" ? (
             <nav className="flex gap-4 text-sm text-zinc-600">
               <Link href="/broker">Policies</Link>

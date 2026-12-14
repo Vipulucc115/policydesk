@@ -39,7 +39,7 @@ export async function drainOutbox() {
     const to = redirect.replace("@", `+${String(n.template).toLowerCase()}@`);
     try {
       const { data, error } = await resend.emails.send({
-        from: process.env.EMAIL_FROM || "Corgi Trial <onboarding@resend.dev>",
+        from: process.env.EMAIL_FROM || "Rampart <onboarding@resend.dev>",
         to,
         subject: SUBJECT[n.template]?.(p) ?? n.template,
         html: `<p style="color:#888">Intended recipient: ${n.to_email} (fictional; redirected for the trial)</p><p>${body(n.template, p)}</p>`,
