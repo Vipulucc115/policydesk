@@ -1,4 +1,26 @@
 @import "tailwindcss";
-body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+
+/* Founder theme: grey page, white rounded cards, near-black ink, one orange action colour. */
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-page: #f6f6f6;
+  --color-ink: #191919;
+  --color-muted: #6b6b6b;
+  --color-faint: #9a9a9a;
+  --color-line: #ececec;
+  --color-soft: #f6f6f6;
+  --color-brand: #ff6a1a;
+  --color-brand-dark: #e5560a;
+  --color-brand-soft: #fff1e8;
+  --color-brand-ink: #9a3a06;
+}
+
+@layer base {
+  *, ::before, ::after { border-color: var(--color-line); }
+  body { background: var(--color-page); color: var(--color-ink); }
+  ::selection { background: var(--color-brand-soft); }
+}
+
 details > summary { list-style: none; }
 details > summary::-webkit-details-marker { display: none; }
